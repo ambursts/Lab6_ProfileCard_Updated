@@ -1,0 +1,151 @@
+When trying to run composeApp [wasmJs] in Android Studio, I am getting a DeprecationWarning. Is this a problem?
+
+Short answer: **usually no, it’s not a problem**—but it depends on what exactly is deprecated.
+
+A **DeprecationWarning** just means that something you’re using (an API, Gradle setting, or dependency) is **still supported for now but planned to be removed in a future version**. Your app should still run fine today.
+
+With **Compose Multiplatform (wasmJs)**, these warnings are pretty common right now because:
+
+* WebAssembly support is still evolving
+* Libraries and Gradle plugins are changing quickly
+* Some APIs are being replaced as the ecosystem stabilizes
+
+### When it’s NOT a problem
+
+* The app builds and runs successfully
+* There are no errors, just warnings
+* You’re not targeting a long-term production release yet
+
+### When you should care
+
+* The warning mentions something like “will be removed in Gradle X”
+* You’re upgrading Gradle or Kotlin soon
+* The warning points to a specific API you’re directly using
+* You start seeing build failures after updates
+
+### What you can do
+
+* Check the full warning message—Android Studio usually tells you what to replace
+* Run:
+
+  ```
+  ./gradlew build --warning-mode all
+  ```
+
+  to see detailed warnings
+* If you want, paste the exact warning here and I’ll tell you **whether it’s safe to ignore or how to fix it**
+
+If your app is running, you’re not in trouble—just getting an early heads-up from the tooling.
+
+I tried this one that was provided to me but it still will not work. Is there a different command i should try in the terminal? .\gradlew.bat :composeApp:wasmJsBrowserDevelopmentRun
+That command is *close*, but there are a couple of common gotchas—especially on Windows and with Compose Multiplatform.
+
+### First thing to fix
+
+Try running it **without the `.bat` and with `./` instead**:
+
+```
+./gradlew :composeApp:wasmJsBrowserDevelopmentRun
+```
+
+If that doesn’t work, try this Windows-friendly version:
+
+```
+gradlew.bat :composeApp:wasmJsBrowserDevelopmentRun
+```
+
+*(Sometimes the `.\` prefix causes issues depending on your terminal—PowerShell vs Command Prompt vs Git Bash.)*
+
+---
+
+### If it STILL doesn’t run
+
+Here are the most likely issues:
+
+#### 1. You’re not in the project root
+
+Make sure your terminal is in the same folder as `gradlew` and `settings.gradle.kts`.
+
+Run:
+
+```
+dir
+```
+
+You should see `gradlew` or `gradlew.bat` in the list.
+
+---
+
+#### 2. The task name might be slightly different
+
+List available tasks:
+
+```
+./gradlew tasks
+```
+
+Look for something like:
+
+* `wasmJsBrowserDevelopmentRun`
+* `wasmJsRun`
+* `jsBrowserDevelopmentRun` (older configs)
+
+Compose/WASM task names can vary depending on your setup.
+
+#### 3. PowerShell execution policy issue
+
+If you see something like *“running scripts is disabled”*, run:
+
+```
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Then retry the command.
+
+#### 4. Gradle wrapper not initialized properly
+
+Try:
+
+```
+./gradlew build
+```
+
+### Important reality check
+
+If your error is still just a **DeprecationWarning**, that’s *not* what’s stopping the task. Something else in the output is the real problem.
+
+---
+
+If you paste the **exact error message you’re getting now**, I can pinpoint the issue quickly—right now we’re guessing between a few common ones.
+
+
+That is still not working for me? Is there a command that can give a sort of blanket solution? 
+
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; .\gradlew.bat kotlinUpgradeYarnLock kotlinWasmUpgradeYarnLock
+
+What this effectively did does:
+
+Pointed Gradle to the correct Java runtime (Android Studio’s bundled JBR)
+Refreshed the Kotlin/WASM + Yarn dependencies, which can unblock broken or outdated builds
+
+That can absolutely fix issues when the WASM tooling or JS dependencies get out of sync.
+
+One thing to keep in mind
+
+That command doesn’t run your app—it just fixes dependency state. After running it, you should still use something like:
+
+.\gradlew.bat :composeApp:wasmJsBrowserDevelopmentRun
+About the DeprecationWarning
+
+Just plan to clean it up later when you update Kotlin/Gradle
+
+If this happens again, the root cause is usually:
+
+mismatched Kotlin/WASM versions
+stale node_modules / Yarn lock
+or Gradle using the wrong Java runtime
+
+Your command basically reset all of that in one go. 
+
+
+
